@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organizador Financeiro</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 10px;
+    }
+
+    .container {
+      display: flex;
+      gap: 20px;
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 900px;
+    }
+
+    .left {
+      flex: 1;
+    }
+
+    .right {
+      width: 300px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 15px;
+      font-size: 20px;
+    }
+
+    input[type="number"] {
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      text-align: center;
+      width: 100%;
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    button {
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      background: #334155;
+      color: white;
+      width: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #334155;
+      padding: 8px;
+      text-align: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .percent-label {
+      font-size: 11px;
+      opacity: 0.8;
+    }
+
+    .total {
+      margin-top: 10px;
+      text-align: right;
+      font-size: 13px;
+      opacity: 0.8;
+    }
+
+    canvas {
+      max-width: 100%;
+    }
+
+    /* RESPONSIVO */
+    @media (max-width: 768px) {
+      .container {
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .right {
+        width: 100%;
+      }
+
+      canvas {
+        max-width: 250px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      h1 {
+        font-size: 18px;
+      }
+
+      table {
+        font-size: 12px;
+      }
+
+      th, td {
+        padding: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="left">
+    <h1>Finanças</h1>
+
+    <input type="number" id="salary" placeholder="Salário (R$)" oninput="calculate()">
+
+    <table>
+      <thead>
+        <tr>
+          <th>Categoria</th>
+          <th>%</th>
+          <th>Valor (R$)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Investimentos</td>
+          <td>
+            <input type="range" min="0" max="100" value="25" oninput="updateLabel(this); calculate()">
+            <div class="percent-label">25%</div>
+          </td>
+          <td class="value">0</td>
+        </tr>
+        <tr>
+          <td>Custos Fixos</td>
+          <td>
+            <input type="range" min="0" max="100" value="30" oninput="updateLabel(this); calculate()">
+            <div class="percent-label">30%</div>
+          </td>
+          <td class="value">0</td>
+        </tr>
+        <tr>
+          <td>Conforto</td>
+          <td>
+            <input type="range" min="0" max="100" value="15" oninput="updateLabel(this); calculate()">
+            <div class="percent-label">15%</div>
+          </td>
+          <td class="value">0</td>
+        </tr>
+        <tr>
+          <td>Metas</td>
+          <td>
+            <input type="range" min="0" max="100" value="15" oninput="updateLabel(this); calculate()">
+            <div class="percent-label">15%</div>
+          </td>
+          <td class="value">0</td>
+        </tr>
+        <tr>
+          <td>Prazeres</td>
+          <td>
+            <input type="range" min="0" max="100" value="10" oninput="updateLabel(this); calculate()">
+            <div class="percent-label">10%</div>
+          </td>
+          <td class="value">0</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="total" id="totalPercent">Total: 0%</div>
+  </div>
+
+  <div class="right">
+    <canvas id="chart"></canvas>
+    <button onclick="resetData()">Resetar</button>
+  </div>
+
+</div>
+
+<script>
+  function updateLabel(slider) {
+    const label = slider.nextElementSibling;
+    label.textContent = slider.value + '%';
+  }
+
+  const ctx = document.getElementById('chart');
+  const chart = new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels: ['Investimentos', 'Custos Fixos', 'Conforto', 'Metas', 'Prazeres'],
+      datasets: [{
+        data: [25, 30, 15, 15, 10],
+        backgroundColor: ['#22c55e', '#ef4444', '#3b82f6', '#eab308', '#a855f7']
+      }]
+    },
+    options: {
+      plugins: {
+        legend: { labels: { color: 'white' } }
+      }
+    }
+  });
+
+  function saveData() {
+    const salary = document.getElementById('salary').value;
+    const sliders = document.querySelectorAll('input[type="range"]');
+
+    const percentages = Array.from(sliders).map(s => s.value);
+
+    localStorage.setItem('financeData', JSON.stringify({
+      salary,
+      percentages
+    }));
+  }
+
+  function loadData() {
+    const saved = localStorage.getItem('financeData');
+    if (!saved) return;
+
+    const data = JSON.parse(saved);
+
+    document.getElementById('salary').value = data.salary;
+
+    const sliders = document.querySelectorAll('input[type="range"]');
+
+    sliders.forEach((slider, i) => {
+      slider.value = data.percentages[i];
+      updateLabel(slider);
+    });
+  }
+
+  function resetData() {
+    localStorage.removeItem('financeData');
+    location.reload();
+  }
+
+  function calculate() {
+    const salary = parseFloat(document.getElementById('salary').value) || 0;
+    const rows = document.querySelectorAll('tbody tr');
+
+    let total = 0;
+    let values = [];
+
+    rows.forEach(row => {
+      const slider = row.querySelector('input[type="range"]');
+      const valueCell = row.querySelector('.value');
+
+      const percent = parseFloat(slider.value) || 0;
+      total += percent;
+      values.push(percent);
+
+      const value = (salary * percent / 100).toFixed(2);
+      valueCell.textContent = salary ? value : '0';
+    });
+
+    chart.data.datasets[0].data = values;
+    chart.update();
+
+    const totalEl = document.getElementById('totalPercent');
+    totalEl.textContent = `Total: ${total}%`;
+    totalEl.style.color = total > 100 ? '#ef4444' : 'white';
+
+    saveData();
+  }
+
+  loadData();
+  calculate();
+</script>
+
+</body>
+</html>
